@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>INSTAR</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b0b0b">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="claude:search" content="INSTAR is a small pocket image and video effects instrument for phones: load a photo or video, or use the live camera, then turn colored knobs to shape dither, palette cycling, halftone, VHS, thermal and glitch effects, and save a still or record a clip. It looks like a dark hardware synthesizer with a display, four colored encoders and a grid of square keys.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0b0b;--body:#161616;--key:#222;--line:#2c2c2c;--ink:#e9e7e2;--dim:#8a8883;--or:#ff5a1f;--bl:#3d7bff;--gr:#2fd27a;--wh:#e9e7e2}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Inter Tight",system-ui,sans-serif;overflow-x:clip;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.dev{max-width:520px;margin:0 auto;padding:12px 12px 20px;display:flex;flex-direction:column;gap:12px;min-height:100svh}
+.top{display:flex;align-items:baseline;justify-content:space-between;padding:2px 4px}
+.top b{font-weight:700;font-size:22px;letter-spacing:-.02em}
+.top span{color:var(--dim);font-size:13px}
+.screen{position:relative;background:#000;border-radius:14px;border:1px solid var(--line);aspect-ratio:4/5;overflow:hidden;display:grid;place-items:center}
+.screen canvas{max-width:100%;max-height:100%;display:block}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--dim);font-size:14px;padding:24px}
+.empty strong{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.lcd{position:absolute;left:10px;right:10px;bottom:10px;display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#cfcac0;text-shadow:0 1px 2px #000;pointer-events:none}
+.rec{color:var(--or);display:none}.rec.on{display:block}
+</style>
+<div class="dev">
+<div class="top"><b>INSTAR</b><span id="status">pocket ovum · 0.1</span></div>
+<div class="screen" id="screen">
+<canvas id="cv"></canvas>
+<div class="empty" id="empty"><div><strong>No source</strong>Press PHOTO for a picture or video, or CAM for live</div></div>
+<div class="lcd"><span id="lcdL">—</span><span class="rec" id="recDot">● REC <i id="recT">0.0</i>s</span><span id="lcdR"></span></div>
+</div>
+
+<style>
+.knobs{touch-action:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;background:var(--body);border-radius:14px;padding:14px 10px 12px}
+.kn{display:flex;flex-direction:column;align-items:center;gap:6px;touch-action:none}
+.dial{width:62px;height:62px;border-radius:50%;background:#2a2a2a;position:relative;box-shadow:inset 0 -3px 0 #0006,0 2px 0 #000}
+.dial::before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--c)}
+.dial i{position:absolute;left:50%;top:6px;width:3px;height:16px;margin-left:-1.5px;background:#111;border-radius:2px;transform-origin:50% 25px;z-index:1}
+.kn small{font-size:12px;color:var(--dim);text-align:center;line-height:1.2;min-height:2.4em}
+.kn small b{display:block;color:var(--ink);font-weight:500}
+</style>
+<div id="toast" style="display:none;background:var(--key);border-radius:12px;padding:12px 14px;font-size:14px;gap:10px;align-items:center;justify-content:space-between"><span>Live camera is not available. Allow camera access, or film with the phone camera:</span><button id="capBtn" style="background:var(--or);color:#111;border-radius:8px;padding:10px 12px;font-weight:700;flex:none">FILM</button></div>
+<div class="knobs" id="knobs"></div>
+
+<style>
+.ctl{display:grid;grid-template-columns:68px minmax(0,1fr);gap:8px;background:var(--body);border-radius:14px;padding:10px}
+.srcs{display:flex;flex-direction:column;gap:6px}
+.pads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-content:start}
+.pad{aspect-ratio:1/.7;background:var(--key);border-radius:8px;position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:8px;text-align:left;box-shadow:0 2px 0 #000;transition:transform .05s}
+.pad:active{transform:translateY(1px);box-shadow:0 1px 0 #000}
+.pad em{font-style:normal;font-size:11px;color:var(--dim)}
+.pad b{font-weight:500;font-size:min(13px,3.3vw);letter-spacing:-.02em;white-space:nowrap;overflow:hidden}
+.pad::after{content:"";position:absolute;right:8px;top:8px;width:7px;height:7px;border-radius:50%;background:#3a3a3a}
+.pad.on::after{background:var(--or);box-shadow:0 0 8px var(--or)}
+.pad.sel{outline:2px solid var(--wh);outline-offset:-2px}
+.srcs .pad{aspect-ratio:auto;flex:1;min-height:44px;background:#cfcbc2;color:#111;padding:6px 8px}.srcs .pad em{color:#1118}.pad.act::after{display:none}
+.pad.act.lit{background:var(--or);color:#111}.pad.act.lit em{color:#111a}
+</style>
+<div class="ctl"><div class="srcs" id="srcs"></div><div class="pads" id="pads"></div></div>
+<input type="file" id="file" accept="image/*,video/*" hidden><input type="file" id="cap" accept="video/*,image/*" capture="environment" hidden>
+<p style="margin:0 4px;color:var(--dim);font-size:12px">Light keys: source and recording. Dark keys: effects — tap to edit, tap again for on or off. Knobs: drag up or down.</p>
+</div>
+
+<script>
+{
+// ---------- efecte: fiecare are 4 parametri pe cele 4 butoane rotative ----------
+const PAL={MIMI:['#0b0716','#3a0ca3','#f72585','#4cc9f0','#f1f1e6'],IRON:['#000000','#2b0a5e','#a3197a','#f2552c','#ffd23f','#ffffff'],XRAY:['#05080b','#16252f','#3c5667','#8dabbf','#dfeaf2'],DUST:['#000000','#ffffff'],GAMEBOY:['#0f380f','#306230','#8bac0f','#9bbc0f'],ACID:['#000000','#00ff6a','#fff200','#ff2d95','#ffffff']};
+const PN=Object.keys(PAL);
+const FX=[
+ {id:'cycle',n:'CYCLE',p:[['speed',.35],['bands',.3],['palette',0],['mix',1]]},
+ {id:'dither',n:'DITHER',p:[['pixel',.25],['levels',.2],['palette',.4],['contrast',.5]]},
+ {id:'tone',n:'TONE',p:[['cell',.3],['angle',.25],['ink',.9],['mix',1]]},
+ {id:'vhs',n:'VHS',p:[['shift',.35],['noise',.3],['jitter',.25],['lines',.5]]},
+ {id:'heat',n:'HEAT',p:[['gain',.5],['offset',.5],['palette',.2],['mix',1]]},
+ {id:'glitch',n:'GLITCH',p:[['amount',.35],['block',.4],['rate',.4],['color',.5]]},
+ {id:'grade',n:'GRADE',p:[['bright',.5],['contrast',.5],['sat',.5],['beat',0]]},
+ {id:'kal',n:'KALEIDO',p:[['slices',.3],['spin',.2],['zoom',.5],['mix',1]]},
+ {id:'warp',n:'WARP',p:[['amount',.3],['freq',.3],['speed',.3],['beat',.3]]},
+ {id:'ink',n:'INK',p:[['thresh',.4],['width',.3],['invert',0],['mix',1]]},
+ {id:'melt',n:'MELT',p:[['amount',.4],['thresh',.5],['length',.4],['dir',0]]},
+ {id:'trail',n:'TRAILS',p:[['decay',.6],['mode',0],['drift',.2],['mix',1]]},
+];
+const C=['--bl','--gr','--wh','--or'];
+const S={on:{cycle:false,dither:true,tone:false,vhs:false,heat:false,glitch:false,grade:true,kal:false,warp:false,ink:false,melt:false,trail:false},v:{},sel:'dither'};
+FX.forEach(f=>S.v[f.id]=f.p.map(p=>p[1]));
+
+// ---------- WebGL ----------
+const cv=document.getElementById('cv'),gl=cv.getContext('webgl',{preserveDrawingBuffer:true,premultipliedAlpha:false});
+const vs=`attribute vec2 p;varying vec2 uv;void main(){uv=p*.5+.5;uv.y=1.-uv.y;gl_Position=vec4(p,0,1);}`;
+const fs=`precision highp float;varying vec2 uv;uniform sampler2D tex,pal,prev;uniform vec2 res;uniform float t,kick;
+uniform vec4 Pc,Pd,Pt,Pv,Ph,Pg,Pr,Pk,Pw,Pi,Pm,Pf;uniform float on[12];
+float L(vec3 c){return dot(c,vec3(.299,.587,.114));}
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+vec3 P(float row,float x){return texture2D(pal,vec2(clamp(x,.001,.999),(row+.5)/8.)).rgb;}
+float bayer(vec2 p){p=floor(mod(p,4.));float i=p.x+p.y*4.;
+ vec4 a=vec4(0.,8.,2.,10.),b=vec4(12.,4.,14.,6.),c=vec4(3.,11.,1.,9.),d=vec4(15.,7.,13.,5.);
+ vec4 r=p.y<1.?a:p.y<2.?b:p.y<3.?c:d;float v=p.x<1.?r.x:p.x<2.?r.y:p.x<3.?r.z:r.w;return (v+.5)/16.;}
+void main(){float ps=on[1]>.5?floor(mix(1.,10.,Pd.x)):1.;vec2 g=floor(uv*res/ps);vec2 u=(g+.5)*ps/res;vec2 px=1./res;
+ float asp=res.x/res.y;
+ // kaleido: felii oglindite în jurul centrului
+ if(on[7]>.5){vec2 d=(u-.5)*vec2(asp,1.);float r=length(d)/(Pk.z*1.5+.25);float a=atan(d.y,d.x)+t*(Pk.y-.2)*1.2;float n=floor(2.+Pk.x*10.);float seg=6.2832/n;
+  a=mod(a,seg);a=abs(a-seg*.5);vec2 k=vec2(cos(a),sin(a))*r;u=mix(u,fract(k*vec2(1./asp,1.)*.5+.5),Pk.w);}
+ // warp: unde sinusoidale, pot pulsa pe kick
+ if(on[8]>.5){float A=Pw.x*.04*(1.+kick*Pw.w*3.);float F=2.+Pw.y*30.;u+=vec2(sin(u.y*F+t*Pw.z*6.),cos(u.x*F*.8+t*Pw.z*5.))*A;}
+ // glitch: blocuri deplasate
+ if(on[5]>.5){float bs=mix(8.,90.,Pg.y);vec2 b=floor(u*res/bs);float tt=floor(t*mix(2.,24.,Pg.z));
+  float r=h(b+tt);if(r<Pg.x*.5){u.x+=(h(b.yx+tt)-.5)*Pg.x*.3;}}
+ // vhs: jitter pe rânduri
+ if(on[3]>.5){float row=floor(u.y*res.y/2.);u.x+=(h(vec2(row,floor(t*30.)))-.5)*Pv.z*.012+sin(u.y*30.+t*3.)*Pv.z*.002;}
+ vec3 c=texture2D(tex,u).rgb;
+ // melt: pixelii luminoși curg (un fel de pixel sort)
+ if(on[10]>.5){vec2 dir=Pm.w<.5?vec2(0.,-1.):vec2(-1.,0.);float len=Pm.z*.25;for(int i=1;i<24;i++){vec2 q=u+dir*len*float(i)/24.;vec3 s2=texture2D(tex,q).rgb;
+  if(L(s2)>Pm.y&&L(s2)>L(c)&&h(vec2(float(i),floor(u.x*res.x)))<Pm.x+.3)c=mix(c,s2,Pm.x);}}
+ // ink: contururi (Sobel)
+ if(on[9]>.5){vec2 o=px*(1.+Pi.y*3.);float tl=L(texture2D(tex,u+vec2(-o.x,-o.y)).rgb),tr=L(texture2D(tex,u+vec2(o.x,-o.y)).rgb),bl=L(texture2D(tex,u+vec2(-o.x,o.y)).rgb),br=L(texture2D(tex,u+o).rgb);
+  float gx=(tr+br)-(tl+bl),gy=(bl+br)-(tl+tr);float e=smoothstep(Pi.x*.3,Pi.x*.3+.06,length(vec2(gx,gy)));vec3 ink=Pi.z>.5?vec3(e):c*(1.-e);c=mix(c,ink,Pi.w);}
+ if(on[3]>.5){float s=Pv.x*.012;c.r=texture2D(tex,u+vec2(s,0)).r;c.b=texture2D(tex,u-vec2(s*.7,0)).b;}
+ if(on[5]>.5){float s=Pg.w*.02*step(1.-Pg.x*.6,h(vec2(floor(u.y*40.),floor(t*8.))));c.r=texture2D(tex,u+vec2(s,0)).r;}
+ // grade
+ if(on[6]>.5){float k=1.+kick*Pr.w*.8;c=(c-.5)*(Pr.y*2.)+.5+(Pr.x-.5)*.6;c=mix(vec3(L(c)),c,Pr.z*2.);c*=k;c=clamp(c,0.,1.);}
+ float l=L(c);
+ // thermal fals din luminozitate
+ if(on[4]>.5){float tv=clamp((l-.5)*(Ph.x*3.+.2)+Ph.y,0.,1.);c=mix(c,P(floor(Ph.z*5.99)+0.,tv),Ph.w);l=L(c);}
+ // palette cycling: indexul vine din luminozitate, paleta se rotește în timp
+ if(on[0]>.5){float bands=1.+Pc.y*15.;float idx=fract(l*bands-t*Pc.x*.8-kick*.15);c=mix(c,P(floor(Pc.z*5.99),idx),Pc.w);l=L(c);}
+ // halftone rotit
+ if(on[2]>.5){float cs=mix(3.,26.,Pt.x);float a=Pt.y*3.1416;mat2 R=mat2(cos(a),-sin(a),sin(a),cos(a));
+  vec2 q=R*(uv*res)/cs;vec2 f=fract(q)-.5;float rad=sqrt(1.-l)*.62;float dot1=1.-smoothstep(rad-.06,rad+.06,length(f));
+  vec3 ht=mix(vec3(1.),vec3(1.-Pt.z),dot1);c=mix(c,ht*mix(vec3(1.),c/(max(l,.05)),.0)*(1.)*vec3(1.),Pt.w);l=L(c);}
+ // dither ordonat pe paletă
+ if(on[1]>.5){float ll=clamp((l-.5)*(Pd.w*2.+.2)+.5,0.,1.);
+  float lv=floor(mix(2.,8.,Pd.y));float th=bayer(g)-.5;float q=floor(ll*(lv-1.)+.5+th)/(lv-1.);c=P(floor(Pd.z*5.99),clamp(q,0.,1.));}
+ // vhs: zgomot și linii
+ if(on[3]>.5){c+= (h(uv*res+t)-.5)*Pv.y*.35;c*=1.-Pv.w*.35*step(.5,fract(uv.y*res.y*.5));}
+ if(on[11]>.5){vec2 fu=vec2(uv.x,1.-uv.y);vec2 pu=fu+(vec2(.5)-fu)*Pf.z*.01;vec3 pv=texture2D(prev,pu).rgb*(.80+Pf.x*.19);vec3 tc=Pf.y<.5?max(c,pv):mix(c,pv,.85);c=mix(c,tc,Pf.w);}
+ gl_FragColor=vec4(clamp(c,0.,1.),1.);}`;
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o}
+const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);gl.useProgram(pr);
+const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+gl.bindAttribLocation(pr,0,'p');gl.linkProgram(pr);gl.useProgram(pr);const ap=0;gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
+const U=n=>gl.getUniformLocation(pr,n);
+function mkTex(i){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);
+ for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t}
+const tSrc=mkTex(0),tPal=mkTex(1);gl.uniform1i(U('tex'),0);gl.uniform1i(U('pal'),1);gl.uniform1i(U('prev'),2);
+const cp=gl.createProgram();gl.attachShader(cp,sh(gl.VERTEX_SHADER,vs));gl.attachShader(cp,sh(gl.FRAGMENT_SHADER,`precision mediump float;varying vec2 uv;uniform sampler2D s;void main(){gl_FragColor=texture2D(s,vec2(uv.x,1.-uv.y));}`));gl.bindAttribLocation(cp,0,'p');gl.linkProgram(cp);
+let fb=[],ft=[],cur=0;
+function mkFB(){fb.forEach(f=>gl.deleteFramebuffer(f));ft.forEach(t=>gl.deleteTexture(t));fb=[];ft=[];
+ for(let i=0;i<2;i++){const t=mkTex(2);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,cv.width,cv.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);fb.push(f);ft.push(t)}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
+// paletele ca rampe într-o textură 256×8
+{const W=256,d=new Uint8Array(W*8*4);PN.forEach((k,r)=>{const cs=PAL[k].map(h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)));
+ for(let x=0;x<W;x++){const f=x/(W-1)*(cs.length-1),i=Math.min(cs.length-2,Math.floor(f)),a=f-i;for(let j=0;j<3;j++)d[(r*W+x)*4+j]=cs[i][j]*(1-a)+cs[i+1][j]*a;d[(r*W+x)*4+3]=255}});
+ gl.activeTexture(gl.TEXTURE1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,8,0,gl.RGBA,gl.UNSIGNED_BYTE,d);}
+
+// ---------- sursa: poză, video sau camera ----------
+let src=null,kind='',stream=null,vid=null;
+const $=i=>document.getElementById(i);
+function fit(w,h,max){const s=Math.min(1,max/Math.max(w,h));cv.width=Math.round(w*s);cv.height=Math.round(h*s);gl.viewport(0,0,cv.width,cv.height);mkFB();$('screen').style.aspectRatio=`${cv.width}/${cv.height}`}
+function setImage(img){stopCam();src=img;kind='img';fit(img.naturalWidth,img.naturalHeight,1440);upload();$('empty').style.display='none';lcd()}
+function setVideo(v){src=v;kind='vid';fit(v.videoWidth,v.videoHeight,960);$('empty').style.display='none';lcd()}
+function upload(){if(!src)return;gl.activeTexture(gl.TEXTURE0);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src)}
+const onFile=e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);
+ if(f.type.startsWith('video')){stopCam();vid=document.createElement('video');vid.src=url;vid.loop=true;vid.playsInline=true;vid.muted=false;
+  vid.onloadedmetadata=()=>{setVideo(vid);vid.play().catch(()=>{vid.muted=true;vid.play()})};setupAudio(vid)}
+ else{const im=new Image();im.onload=()=>setImage(im);im.src=url}e.target.value='';$('toast').style.display='none'};
+$('file').addEventListener('change',onFile);$('cap').addEventListener('change',onFile);$('capBtn').addEventListener('click',()=>$('cap').click());
+let mic=null;
+async function startCam(){try{if(!navigator.mediaDevices?.getUserMedia)throw 0;stopVideo();const vc={facingMode:camFace,width:{ideal:1280},height:{ideal:720}};
+ stream=await navigator.mediaDevices.getUserMedia({video:vc,audio:false});
+ // microfonul e separat și rămâne pornit la FLIP, ca înregistrarea să nu-și piardă sunetul
+ if(!mic){try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false}})}catch(e){mic=null}}
+ const v=document.createElement('video');v.srcObject=stream;v.playsInline=true;v.muted=true;await v.play();vid=v;
+ if(rec){src=v;kind='vid'}else setVideo(v);status(mic?'live camera + mic':'live camera')}
+ catch(e){status('live camera unavailable');$('toast').style.display='flex';}}
+function stopVideo(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+function stopCam(){stopVideo();if(mic&&!rec){mic.getTracks().forEach(t=>t.stop());mic=null}}
+let camFace='environment';
+
+// ---------- beat: kick simplu din sunetul clipului ----------
+let an=null,abuf=null,prevE=0,kick=0,aDest=null;
+function setupAudio(v){try{const ac=new (window.AudioContext||window.webkitAudioContext)();const s=ac.createMediaElementSource(v);an=ac.createAnalyser();an.fftSize=1024;
+ s.connect(an);an.connect(ac.destination);aDest=ac.createMediaStreamDestination();s.connect(aDest);abuf=new Uint8Array(an.frequencyBinCount);document.addEventListener('pointerdown',()=>ac.resume(),{once:true})}catch(e){}}
+function beat(){if(!an){kick*=.9;return}an.getByteFrequencyData(abuf);let e=0;for(let i=1;i<8;i++)e+=abuf[i];e/=7*255;if(e-prevE>.06&&e>.35)kick=1;else kick*=.88;prevE=e*.6+prevE*.4}
+
+// ---------- desen ----------
+const t0=performance.now();
+function frame(){requestAnimationFrame(frame);if(!src||!fb.length)return;if(kind==='vid'&&vid.readyState>=2)upload();beat();gl.useProgram(pr);
+ const t=(performance.now()-t0)/1000;gl.uniform2f(U('res'),cv.width,cv.height);gl.uniform1f(U('t'),t);gl.uniform1f(U('kick'),kick);
+ const m={cycle:'Pc',dither:'Pd',tone:'Pt',vhs:'Pv',heat:'Ph',glitch:'Pg',grade:'Pr',kal:'Pk',warp:'Pw',ink:'Pi',melt:'Pm',trail:'Pf'};
+ FX.forEach(f=>gl.uniform4fv(U(m[f.id]),S.v[f.id]));gl.uniform1fv(U('on'),FX.map(f=>S.on[f.id]?1:0));
+ gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,ft[1-cur]);gl.bindFramebuffer(gl.FRAMEBUFFER,fb[cur]);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(cp);gl.bindTexture(gl.TEXTURE_2D,ft[cur]);gl.uniform1i(gl.getUniformLocation(cp,'s'),2);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);cur=1-cur;
+ if(rec)$('recT').textContent=((performance.now()-recStart)/1000).toFixed(1)}
+requestAnimationFrame(frame);
+
+// ---------- butoanele rotative ----------
+function drawKnobs(){const f=FX.find(x=>x.id===S.sel);$('knobs').innerHTML=f.p.map((p,i)=>`<div class="kn" data-i="${i}"><div class="dial" style="--c:var(${C[i]})"><i style="transform:rotate(${-135+S.v[f.id][i]*270}deg)"></i></div><small>${p[0]}<b>${val(f,i)}</b></small></div>`).join('');lcd()}
+function val(f,i){const v=S.v[f.id][i];return f.p[i][0]==='palette'?PN[Math.floor(v*5.99)]:Math.round(v*100)}
+let drag=null;
+$('knobs').addEventListener('pointerdown',e=>{const k=e.target.closest('.kn');if(!k)return;e.preventDefault();try{k.setPointerCapture(e.pointerId)}catch(_){}drag={i:+k.dataset.i,y:e.clientY,x:e.clientX,v:S.v[S.sel][+k.dataset.i],el:k}});
+addEventListener('pointermove',e=>{if(!drag)return;e.preventDefault();const nv=Math.min(1,Math.max(0,drag.v+(drag.y-e.clientY+(e.clientX-drag.x))/220));S.v[S.sel][drag.i]=nv;
+ const f=FX.find(x=>x.id===S.sel);drag.el.querySelector('i').style.transform=`rotate(${-135+nv*270}deg)`;drag.el.querySelector('b').textContent=val(f,drag.i);save();if(!src)return});
+addEventListener('pointerup',()=>drag=null);addEventListener('pointercancel',()=>drag=null);
+
+// ---------- tastele ----------
+const ACT=[['PHOTO','src'],['CAM','cam'],['FLIP','flip'],['REC','rec'],['SAVE','still']];
+function drawPads(){$('pads').innerHTML=FX.map((f,i)=>`<button class="pad ${S.on[f.id]?'on':''} ${S.sel===f.id?'sel':''}" data-f="${f.id}"><em>${i+1}</em><b>${f.n}</b></button>`).join('');
+ $('srcs').innerHTML=ACT.map(([n,a],i)=>`<button class="pad act ${a==='rec'&&rec?'lit':''}" data-a="${a}"><em>${'ABCDE'[i]}</em><b>${n}</b></button>`).join('')}
+const padClick=e=>{const b=e.target.closest('.pad');if(!b)return;
+ if(b.dataset.f){const id=b.dataset.f;if(S.sel===id)S.on[id]=!S.on[id];else S.sel=id;drawPads();drawKnobs();save();return}
+ const a=b.dataset.a;if(a==='src')$('file').click();if(a==='cam')startCam();if(a==='flip'){camFace=camFace==='user'?'environment':'user';if(stream)startCam()}
+ if(a==='still')still();if(a==='rec')toggleRec()};
+$('pads').addEventListener('click',padClick);$('srcs').addEventListener('click',padClick);
+
+// ---------- salvare și înregistrare ----------
+let dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
+async function give(blob,name){if(dl){try{await dl.save({filename:name,data:blob});status('saved '+name);return}catch(e){}}
+ if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();status('saved '+name);return}
+ const u=URL.createObjectURL(blob);const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:#000e;display:grid;place-items:center;z-index:9;padding:16px';
+ o.innerHTML=(blob.type.startsWith('video')?`<video src="${u}" controls loop playsinline style="max-width:100%;max-height:80vh"></video>`:`<img src="${u}" style="max-width:100%;max-height:80vh">`)+'<p style="color:#ccc;font-size:13px;text-align:center">Long-press to save · tap outside to close</p>';
+ o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o)}
+function stamp(){const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`}
+function still(){if(!src)return status('load a source first');cv.toBlob(b=>give(b,`instar-${stamp()}.png`),'image/png')}
+let rec=null,recStart=0,chunks=[];
+function toggleRec(){if(!src)return status('load a source first');
+ if(rec){rec.stop();return}
+ const st=cv.captureStream(30);const at=kind==='vid'&&vid.srcObject?(mic?mic.getAudioTracks():[]):(aDest?aDest.stream.getAudioTracks():[]);at.forEach(t=>st.addTrack(t));
+ const mt=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||'';
+ chunks=[];rec=new MediaRecorder(st,{mimeType:mt,videoBitsPerSecond:8e6});rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+ rec.onstop=()=>{const type=rec.mimeType||'video/webm';give(new Blob(chunks,{type}),`instar-${stamp()}.${type.includes('mp4')?'mp4':'webm'}`);rec=null;$('recDot').classList.remove('on');drawPads()};
+ rec.start(500);recStart=performance.now();$('recDot').classList.add('on');drawPads()}
+
+function status(s){$('status').textContent=s}
+function lcd(){const f=FX.find(x=>x.id===S.sel);$('lcdL').textContent=`${f.n} ${S.on[f.id]?'ON':'OFF'}`;$('lcdR').textContent=src?`${cv.width}×${cv.height}`:''}
+function save(){try{localStorage.setItem('instar',JSON.stringify(S))}catch(e){}}
+try{const o=JSON.parse(localStorage.getItem('instar'));if(o&&o.v){FX.forEach(f=>{if(o.v[f.id])S.v[f.id]=o.v[f.id];if(f.id in o.on)S.on[f.id]=o.on[f.id]});if(o.sel)S.sel=o.sel}}catch(e){}
+drawPads();drawKnobs();
+// sursă de probă: un gradient generat, ca să se vadă efectele imediat
+{const c=document.createElement('canvas');c.width=800;c.height=1000;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,800,1000);g.addColorStop(0,'#1b2a3a');g.addColorStop(.5,'#c9b49a');g.addColorStop(1,'#101014');x.fillStyle=g;x.fillRect(0,0,800,1000);
+ const r=x.createRadialGradient(400,420,20,400,420,330);r.addColorStop(0,'#fff');r.addColorStop(1,'#fff0');x.fillStyle=r;x.beginPath();x.arc(400,420,330,0,7);x.fill();
+ x.fillStyle='#0008';for(let i=0;i<9;i++){x.fillRect(80+i*72,700,40,240-i*18)}const im=new Image();im.onload=()=>{setImage(im);status('demo source · load your own')};im.src=c.toDataURL()}
+}
+</script>
+<script>if('serviceWorker' in navigator&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
