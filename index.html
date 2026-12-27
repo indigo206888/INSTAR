@@ -90,16 +90,19 @@ const FX=[
  {id:'ink',n:'INK',p:[['thresh',.4],['width',.3],['invert',0],['mix',1]]},
  {id:'melt',n:'MELT',p:[['amount',.4],['thresh',.5],['length',.4],['dir',0]]},
  {id:'trail',n:'TRAILS',p:[['decay',.6],['mode',0],['drift',.2],['mix',1]]},
+ {id:'beg',n:'BEGOTTEN',p:[['expose',.5],['copies',.62],['ortho',.35],['mix',1]]},
 ];
+// curba lui BEGOTTEN din AMBER (OVUM): inversabil alb-negru ars, calculată acolo, 256 de trepte
+const BEGC=[5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,6,6,6,6,7,7,8,8,9,9,10,11,11,12,13,14,15,16,17,18,19,20,21,22,23,25,26,27,28,29,31,32,33,34,36,37,38,40,41,43,44,45,47,48,50,51,53,54,56,58,59,61,62,64,66,67,69,71,72,74,76,77,79,81,83,84,86,88,90,92,93,95,97,99,101,102,104,106,108,110,111,113,115,117,118,120,122,124,125,127,129,131,132,134,135,137,139,140,142,143,145,146,148,149,151,152,154,155,156,158,159,160,161,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,178,179,180,181,182,182,183,184,184,185,185,186,187,187,188,188,189,189,190,190,191,191,192,192,192,193,193,193,193,194,194,194,194,195,195,195,195,195,196,196,196,196,196,196,197,197,197,197,197,197,197,198,198,198,198,198,198,198,198,198,198,199,199,199,199,199,199,199,199,199,199,199,199,199,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,201,201,201,201,201,201,201,201];
 const C=['--bl','--gr','--wh','--or'];
-const S={on:{cycle:false,dither:true,tone:false,vhs:false,heat:false,glitch:false,grade:true,kal:false,warp:false,ink:false,melt:false,trail:false},v:{},sel:'dither'};
+const S={on:{cycle:false,dither:true,tone:false,vhs:false,heat:false,glitch:false,grade:true,kal:false,warp:false,ink:false,melt:false,trail:false,beg:false},v:{},sel:'dither'};
 FX.forEach(f=>S.v[f.id]=f.p.map(p=>p[1]));
 
 // ---------- WebGL ----------
 const cv=document.getElementById('cv'),gl=cv.getContext('webgl',{preserveDrawingBuffer:true,premultipliedAlpha:false});
 const vs=`attribute vec2 p;varying vec2 uv;void main(){uv=p*.5+.5;uv.y=1.-uv.y;gl_Position=vec4(p,0,1);}`;
-const fs=`precision highp float;varying vec2 uv;uniform sampler2D tex,pal,prev;uniform vec2 res;uniform float t,kick;
-uniform vec4 Pc,Pd,Pt,Pv,Ph,Pg,Pr,Pk,Pw,Pi,Pm,Pf;uniform float on[12];
+const fs=`precision highp float;varying vec2 uv;uniform sampler2D tex,pal,prev,crv;uniform vec2 res;uniform float t,kick;
+uniform vec4 Pc,Pd,Pt,Pv,Ph,Pg,Pr,Pk,Pw,Pi,Pm,Pf,Pb;uniform float on[13];
 float L(vec3 c){return dot(c,vec3(.299,.587,.114));}
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 vec3 P(float row,float x){return texture2D(pal,vec2(clamp(x,.001,.999),(row+.5)/8.)).rgb;}
@@ -127,6 +130,12 @@ void main(){float ps=on[1]>.5?floor(mix(1.,10.,Pd.x)):1.;vec2 g=floor(uv*res/ps)
   float gx=(tr+br)-(tl+bl),gy=(bl+br)-(tl+tr);float e=smoothstep(Pi.x*.3,Pi.x*.3+.06,length(vec2(gx,gy)));vec3 ink=Pi.z>.5?vec3(e):c*(1.-e);c=mix(c,ink,Pi.w);}
  if(on[3]>.5){float s=Pv.x*.012;c.r=texture2D(tex,u+vec2(s,0)).r;c.b=texture2D(tex,u-vec2(s*.7,0)).b;}
  if(on[5]>.5){float s=Pg.w*.02*step(1.-Pg.x*.6,h(vec2(floor(u.y*40.),floor(t*8.))));c.r=texture2D(tex,u+vec2(s,0)).r;}
+ // BEGOTTEN (AMBER): sensibilitatea peliculei, expunerea, curba arsă, copii după copii (contrast), vignetă
+ if(on[12]>.5){vec3 lin=pow(max(c,vec3(0.)),vec3(2.2));vec3 w=mix(vec3(.3,.6,.1),vec3(0.,.5,.5),Pb.z);
+  float Y=dot(lin,w)*exp2(Pb.x*5.-2.);float v=pow(max(Y,0.),1./2.2);
+  float e=texture2D(crv,vec2(clamp(v,0.,1.)*(255./256.)+.5/256.,.5)).r;
+  float a=pow(1.108,Pb.y*8.);e=clamp(e*a+.5*(1.-a)-.0096*(a-1.)/.108,0.,1.);
+  vec2 d=uv-.5;e*=1.-.7*dot(d,d)*Pb.y;c=mix(c,vec3(e),Pb.w);}
  // grade
  if(on[6]>.5){float k=1.+kick*Pr.w*.8;c=(c-.5)*(Pr.y*2.)+.5+(Pr.x-.5)*.6;c=mix(vec3(L(c)),c,Pr.z*2.);c*=k;c=clamp(c,0.,1.);}
  float l=L(c);
@@ -152,7 +161,8 @@ gl.bindAttribLocation(pr,0,'p');gl.linkProgram(pr);gl.useProgram(pr);const ap=0;
 const U=n=>gl.getUniformLocation(pr,n);
 function mkTex(i){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);
  for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t}
-const tSrc=mkTex(0),tPal=mkTex(1);gl.uniform1i(U('tex'),0);gl.uniform1i(U('pal'),1);gl.uniform1i(U('prev'),2);
+const tSrc=mkTex(0),tPal=mkTex(1),tCrv=mkTex(3);gl.uniform1i(U('tex'),0);gl.uniform1i(U('pal'),1);gl.uniform1i(U('prev'),2);gl.uniform1i(U('crv'),3);
+{const d=new Uint8Array(256*4);BEGC.forEach((v,i)=>{d[i*4]=d[i*4+1]=d[i*4+2]=v;d[i*4+3]=255});gl.activeTexture(gl.TEXTURE3);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,1,0,gl.RGBA,gl.UNSIGNED_BYTE,d);}
 const cp=gl.createProgram();gl.attachShader(cp,sh(gl.VERTEX_SHADER,vs));gl.attachShader(cp,sh(gl.FRAGMENT_SHADER,`precision mediump float;varying vec2 uv;uniform sampler2D s;void main(){gl_FragColor=texture2D(s,vec2(uv.x,1.-uv.y));}`));gl.bindAttribLocation(cp,0,'p');gl.linkProgram(cp);
 let fb=[],ft=[],cur=0;
 function mkFB(){fb.forEach(f=>gl.deleteFramebuffer(f));ft.forEach(t=>gl.deleteTexture(t));fb=[];ft=[];
@@ -197,7 +207,7 @@ function beat(){if(!an){kick*=.9;return}an.getByteFrequencyData(abuf);let e=0;fo
 const t0=performance.now();
 function frame(){requestAnimationFrame(frame);if(!src||!fb.length)return;if(kind==='vid'&&vid.readyState>=2)upload();beat();gl.useProgram(pr);
  const t=(performance.now()-t0)/1000;gl.uniform2f(U('res'),cv.width,cv.height);gl.uniform1f(U('t'),t);gl.uniform1f(U('kick'),kick);
- const m={cycle:'Pc',dither:'Pd',tone:'Pt',vhs:'Pv',heat:'Ph',glitch:'Pg',grade:'Pr',kal:'Pk',warp:'Pw',ink:'Pi',melt:'Pm',trail:'Pf'};
+ const m={cycle:'Pc',dither:'Pd',tone:'Pt',vhs:'Pv',heat:'Ph',glitch:'Pg',grade:'Pr',kal:'Pk',warp:'Pw',ink:'Pi',melt:'Pm',trail:'Pf',beg:'Pb'};
  FX.forEach(f=>gl.uniform4fv(U(m[f.id]),S.v[f.id]));gl.uniform1fv(U('on'),FX.map(f=>S.on[f.id]?1:0));
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,ft[1-cur]);gl.bindFramebuffer(gl.FRAMEBUFFER,fb[cur]);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(cp);gl.bindTexture(gl.TEXTURE_2D,ft[cur]);gl.uniform1i(gl.getUniformLocation(cp,'s'),2);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);cur=1-cur;
