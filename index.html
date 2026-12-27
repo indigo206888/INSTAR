@@ -259,9 +259,13 @@ function stamp(){const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.g
 const MAXT=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),6144);
 async function grab(){
  if(stream&&vid&&vid.srcObject){const tr=stream.getVideoTracks()[0];
-  if(window.ImageCapture){try{const ic=new ImageCapture(tr);let o={};
-    try{const c=await ic.getPhotoCapabilities();if(c.imageWidth&&c.imageWidth.max)o={imageWidth:c.imageWidth.max,imageHeight:c.imageHeight.max}}catch(e){}
-    const b=await ic.takePhoto(o);return await createImageBitmap(b)}catch(e){}}
+  if(window.ImageCapture){try{const ic=new ImageCapture(tr);
+    // fără mărimi impuse: lățimea și înălțimea maximă cerute separat dau o poză întinsă (deformată)
+    const b=await ic.takePhoto();let bm=await createImageBitmap(b);
+    const vp=vid.videoHeight>vid.videoWidth,bp=bm.height>bm.width;
+    if(vp!==bp){const c=document.createElement('canvas');c.width=bm.height;c.height=bm.width;const x=c.getContext('2d');   // întoarsă ca previzualizarea
+     x.translate(c.width/2,c.height/2);x.rotate(Math.PI/2);x.drawImage(bm,-bm.width/2,-bm.height/2);bm.close();bm=await createImageBitmap(c)}
+    return bm}catch(e){}}
   return await createImageBitmap(vid)}
  if(kind==='img')return src;
  return await createImageBitmap(vid)}
