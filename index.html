@@ -32,11 +32,22 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .empty strong{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
 .lcd{position:absolute;left:10px;right:10px;bottom:10px;display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#cfcac0;text-shadow:0 1px 2px #000;pointer-events:none}
 .rec{color:var(--or);display:none}.rec.on{display:block}
+/* butoanele de pe ecran: declanșator în stânga, înregistrare în dreapta */
+.sbtn{position:absolute;bottom:34px;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;z-index:2;
+ background:#0007;box-shadow:0 2px 10px #0008;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.sbtn:active{transform:scale(.94)}
+#shut{left:14px}#shut::before{content:"";width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-sizing:border-box}
+#shut::after{content:"";position:absolute;width:32px;height:32px;border-radius:50%;background:#fff}
+#shut.busy::after{background:var(--or)}
+#recb{right:14px}#recb::before{content:"";width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-sizing:border-box}
+#recb::after{content:"";position:absolute;width:30px;height:30px;border-radius:50%;background:#ff2d2d;transition:all .15s}
+#recb.on::after{width:20px;height:20px;border-radius:5px}
 </style>
 <div class="dev">
 <div class="top"><b>INSTAR</b><span id="status">pocket ovum · 0.1</span></div>
 <div class="screen" id="screen">
 <canvas id="cv"></canvas>
+<button class="sbtn" id="shut" aria-label="Take a photo"></button><button class="sbtn" id="recb" aria-label="Record video"></button>
 <div class="empty" id="empty"><div><strong>No source</strong>Press PHOTO for a picture or video, or CAM for live</div></div>
 <div class="lcd"><span id="lcdL">—</span><span class="rec" id="recDot">● REC <i id="recT">0.0</i>s</span><span id="lcdR"></span></div>
 </div>
@@ -69,7 +80,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 </style>
 <div class="ctl"><div class="srcs" id="srcs"></div><div class="pads" id="pads"></div></div>
 <input type="file" id="file" accept="image/*,video/*" hidden><input type="file" id="cap" accept="video/*,image/*" capture="environment" hidden>
-<p style="margin:0 4px;color:var(--dim);font-size:12px">Light keys: source and recording. Dark keys: effects — tap to edit, tap again for on or off. Knobs: drag up or down.</p>
+<p style="margin:0 4px;color:var(--dim);font-size:12px">On the screen: shutter (left) takes a full-resolution photo, the red button (right) records. Light keys: source. Dark keys: effects — tap to edit, tap again for on or off. Knobs: drag up or down.</p>
 </div>
 
 <script>
@@ -205,13 +216,15 @@ function beat(){if(!an){kick*=.9;return}an.getByteFrequencyData(abuf);let e=0;fo
 
 // ---------- desen ----------
 const t0=performance.now();
-function frame(){requestAnimationFrame(frame);if(!src||!fb.length)return;if(kind==='vid'&&vid.readyState>=2)upload();beat();gl.useProgram(pr);
+let hold=false;                     // cât se face poza mare, bucla live stă
+function frame(){requestAnimationFrame(frame);if(hold||!src||!fb.length)return;if(kind==='vid'&&vid.readyState>=2)upload();beat();draw();
+ if(rec)$('recT').textContent=((performance.now()-recStart)/1000).toFixed(1)}
+function draw(){gl.useProgram(pr);
  const t=(performance.now()-t0)/1000;gl.uniform2f(U('res'),cv.width,cv.height);gl.uniform1f(U('t'),t);gl.uniform1f(U('kick'),kick);
  const m={cycle:'Pc',dither:'Pd',tone:'Pt',vhs:'Pv',heat:'Ph',glitch:'Pg',grade:'Pr',kal:'Pk',warp:'Pw',ink:'Pi',melt:'Pm',trail:'Pf',beg:'Pb'};
  FX.forEach(f=>gl.uniform4fv(U(m[f.id]),S.v[f.id]));gl.uniform1fv(U('on'),FX.map(f=>S.on[f.id]?1:0));
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,ft[1-cur]);gl.bindFramebuffer(gl.FRAMEBUFFER,fb[cur]);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(cp);gl.bindTexture(gl.TEXTURE_2D,ft[cur]);gl.uniform1i(gl.getUniformLocation(cp,'s'),2);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);cur=1-cur;
- if(rec)$('recT').textContent=((performance.now()-recStart)/1000).toFixed(1)}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(cp);gl.bindTexture(gl.TEXTURE_2D,ft[cur]);gl.uniform1i(gl.getUniformLocation(cp,'s'),2);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);cur=1-cur}
 requestAnimationFrame(frame);
 
 // ---------- butoanele rotative ----------
@@ -224,9 +237,10 @@ addEventListener('pointermove',e=>{if(!drag)return;e.preventDefault();const nv=M
 addEventListener('pointerup',()=>drag=null);addEventListener('pointercancel',()=>drag=null);
 
 // ---------- tastele ----------
-const ACT=[['PHOTO','src'],['CAM','cam'],['FLIP','flip'],['REC','rec'],['SAVE','still']];
+const ACT=[['PHOTO','src'],['CAM','cam'],['FLIP','flip']];
 function drawPads(){$('pads').innerHTML=FX.map((f,i)=>`<button class="pad ${S.on[f.id]?'on':''} ${S.sel===f.id?'sel':''}" data-f="${f.id}"><em>${i+1}</em><b>${f.n}</b></button>`).join('');
- $('srcs').innerHTML=ACT.map(([n,a],i)=>`<button class="pad act ${a==='rec'&&rec?'lit':''}" data-a="${a}"><em>${'ABCDE'[i]}</em><b>${n}</b></button>`).join('')}
+ $('srcs').innerHTML=ACT.map(([n,a],i)=>`<button class="pad act" data-a="${a}"><em>${'ABC'[i]}</em><b>${n}</b></button>`).join('');
+ $('recb').classList.toggle('on',!!rec)}
 const padClick=e=>{const b=e.target.closest('.pad');if(!b)return;
  if(b.dataset.f){const id=b.dataset.f;if(S.sel===id)S.on[id]=!S.on[id];else S.sel=id;drawPads();drawKnobs();save();return}
  const a=b.dataset.a;if(a==='src')$('file').click();if(a==='cam')startCam();if(a==='flip'){camFace=camFace==='user'?'environment':'user';if(stream)startCam()}
@@ -241,7 +255,31 @@ async function give(blob,name){if(dl){try{await dl.save({filename:name,data:blob
  o.innerHTML=(blob.type.startsWith('video')?`<video src="${u}" controls loop playsinline style="max-width:100%;max-height:80vh"></video>`:`<img src="${u}" style="max-width:100%;max-height:80vh">`)+'<p style="color:#ccc;font-size:13px;text-align:center">Long-press to save · tap outside to close</p>';
  o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o)}
 function stamp(){const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`}
-function still(){if(!src)return status('load a source first');cv.toBlob(b=>give(b,`instar-${stamp()}.png`),'image/png')}
+// poza: la rezoluția plină a senzorului (camera live) sau a fișierului (poză / video), plafonată de GPU
+const MAXT=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),6144);
+async function grab(){
+ if(stream&&vid&&vid.srcObject){const tr=stream.getVideoTracks()[0];
+  if(window.ImageCapture){try{const ic=new ImageCapture(tr);let o={};
+    try{const c=await ic.getPhotoCapabilities();if(c.imageWidth&&c.imageWidth.max)o={imageWidth:c.imageWidth.max,imageHeight:c.imageHeight.max}}catch(e){}
+    const b=await ic.takePhoto(o);return await createImageBitmap(b)}catch(e){}}
+  return await createImageBitmap(vid)}
+ if(kind==='img')return src;
+ return await createImageBitmap(vid)}
+async function still(){if(!src)return status('load a source first');if(hold)return;
+ if(rec){cv.toBlob(b=>give(b,`instar-${stamp()}.jpg`),'image/jpeg',.95);return}   // în timpul înregistrării: cadrul de pe ecran
+ $('shut').classList.add('busy');status('taking the photo…');
+ try{const big=await grab();const w=big.naturalWidth||big.videoWidth||big.width,h=big.naturalHeight||big.videoHeight||big.height;
+  const ow=cv.width,oh=cv.height;hold=true;
+  const s=Math.min(1,MAXT/Math.max(w,h));cv.width=Math.round(w*s);cv.height=Math.round(h*s);gl.viewport(0,0,cv.width,cv.height);mkFB();
+  gl.activeTexture(gl.TEXTURE0);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,big);draw();
+  const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.95));
+  const done=`${cv.width}×${cv.height}`;
+  cv.width=ow;cv.height=oh;gl.viewport(0,0,ow,oh);mkFB();upload();hold=false;
+  if(big.close&&big!==src)big.close();
+  if(blob)await give(blob,`instar-${stamp()}.jpg`);status('photo '+done)}
+ catch(e){hold=false;status('photo failed: '+(e&&e.message||e))}
+ finally{$('shut').classList.remove('busy')}}
+$('shut').addEventListener('click',still);$('recb').addEventListener('click',()=>toggleRec());
 let rec=null,recStart=0,chunks=[];
 function toggleRec(){if(!src)return status('load a source first');
  if(rec){rec.stop();return}
