@@ -44,7 +44,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 #recb.on::after{width:20px;height:20px;border-radius:5px}
 </style>
 <div class="dev">
-<div class="top"><b>INSTAR</b><span id="status">pocket ovum · 0.1</span></div>
+<div class="top"><b>INSTAR</b><span id="status">pocket ovum · 0.1.5</span></div>
 <div class="screen" id="screen">
 <canvas id="cv"></canvas>
 <button class="sbtn" id="shut" aria-label="Take a photo"></button><button class="sbtn" id="recb" aria-label="Record video"></button>
@@ -265,6 +265,11 @@ async function grab(){
     const vp=vid.videoHeight>vid.videoWidth,bp=bm.height>bm.width;
     if(vp!==bp){const c=document.createElement('canvas');c.width=bm.height;c.height=bm.width;const x=c.getContext('2d');   // întoarsă ca previzualizarea
      x.translate(c.width/2,c.height/2);x.rotate(Math.PI/2);x.drawImage(bm,-bm.width/2,-bm.height/2);bm.close();bm=await createImageBitmap(c)}
+    // unele telefoane dau poza cu raportul greșit (întinsă). Dacă nu e nici raportul previzualizării, nici 4:3,
+    // o readucem la raportul previzualizării (câmpul e același), păstrând latura mare
+    const ra=bm.width/bm.height,rv=vid.videoWidth/vid.videoHeight,near=(a,b)=>Math.abs(a/b-1)<.03;
+    if(!near(ra,rv)&&!near(ra,3/4)&&!near(ra,4/3)){let w=bm.width,h=bm.height;if(rv>ra)w=Math.round(h*rv);else h=Math.round(w/rv);   // crește latura scurtă, nu se pierde rezoluție
+     const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bm,0,0,w,h);bm.close();bm=await createImageBitmap(c)}
     return bm}catch(e){}}
   return await createImageBitmap(vid)}
  if(kind==='img')return src;
