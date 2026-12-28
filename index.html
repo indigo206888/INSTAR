@@ -5,18 +5,27 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>INSTAR</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0b0b0b">
+<meta name="theme-color" content="#0e0e0e">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="claude:search" content="INSTAR is a small pocket image and video effects instrument for phones: load a photo or video, or use the live camera, then turn colored knobs to shape dither, palette cycling, halftone, VHS, thermal and glitch effects, and save a still or record a clip. It looks like a dark hardware synthesizer with a display, four colored encoders and a grid of square keys.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b0b0b;--body:#161616;--key:#222;--line:#2c2c2c;--ink:#e9e7e2;--dim:#8a8883;--or:#ff5a1f;--bl:#3d7bff;--gr:#2fd27a;--wh:#e9e7e2}
+:root{color-scheme:dark;--bg:#0e0e0e;--body:#161616;--key:#1c1c1c;--line:#2a2a2a;--line2:#3a3a3a;--ink:#e2e2e2;--dim:#7a7a7a;--head:#8c8c8c;
+ --or:#ff6a2b;--rec:#ff4a3a;--bl:#5b8cff;--gr:#3ddc84;--wh:#e2e2e2}
+@font-face{font-family:"Jost";src:url(fonts/jost-latin-200-normal.woff2) format("woff2");font-weight:200;font-display:swap}
+@font-face{font-family:"Jost";src:url(fonts/jost-latin-300-normal.woff2) format("woff2");font-weight:300;font-display:swap}
+@font-face{font-family:"Jost";src:url(fonts/jost-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Jost";src:url(fonts/jost-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Doto";src:url(fonts/doto-latin-800-normal.woff2) format("woff2");font-weight:800;font-display:swap}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Inter Tight",system-ui,sans-serif;overflow-x:clip;user-select:none;-webkit-user-select:none}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.45 "Jost",system-ui,sans-serif;letter-spacing:.01em;overflow-x:clip;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
-button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+button:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
+.ph{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--head);display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 10px}
+.ph i{font-style:normal;font-family:"Doto",monospace;font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:12px}
+.dot{font-family:"Doto",monospace;font-weight:800;letter-spacing:.04em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -25,62 +34,77 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .dev{max-width:520px;margin:0 auto;padding:12px 12px 20px;display:flex;flex-direction:column;gap:12px;min-height:100svh}
 .top{display:flex;align-items:baseline;justify-content:space-between;padding:2px 4px}
 .top b{font-weight:700;font-size:22px;letter-spacing:-.02em}
-.top span{color:var(--dim);font-size:13px}
-.screen{position:relative;background:#000;border-radius:14px;border:1px solid var(--line);aspect-ratio:4/5;overflow:hidden;display:grid;place-items:center}
+.top span{color:var(--dim);font:800 12px/1 "Doto",monospace;letter-spacing:.06em;text-transform:uppercase}
+.screen{position:relative;background:#000;border-radius:14px;border:1px solid #262626;aspect-ratio:4/5;overflow:hidden;display:grid;place-items:center}
 .screen canvas{max-width:100%;max-height:100%;display:block}
-.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--dim);font-size:14px;padding:24px}
-.empty strong{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
-.lcd{position:absolute;left:10px;right:10px;bottom:10px;display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#cfcac0;text-shadow:0 1px 2px #000;pointer-events:none}
-.rec{color:var(--or);display:none}.rec.on{display:block}
-/* butoanele de pe ecran: declanșator în stânga, înregistrare în dreapta */
-.sbtn{position:absolute;bottom:34px;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;z-index:2;
- background:#0007;box-shadow:0 2px 10px #0008;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--dim);font-size:13px;font-weight:300;padding:24px}
+.empty strong{display:block;color:var(--ink);font-weight:200;font-size:20px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:6px}
+.lcd{position:absolute;left:12px;right:12px;bottom:10px;display:flex;justify-content:space-between;gap:8px;font:800 12px/1 "Doto",monospace;letter-spacing:.06em;color:#eee;text-shadow:0 0 3px #000,0 0 6px #000,0 1px 2px #000;pointer-events:none}
+.rec{color:var(--rec);display:none}.rec.on{display:block;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+/* butoanele de pe ecran: diafragmă (poză) în stânga, înregistrare în dreapta — negru mat, linii subțiri */
+.sbtn{position:absolute;bottom:30px;width:66px;height:66px;border-radius:50%;display:grid;place-items:center;z-index:2;
+ background:#0e0e0e99;box-shadow:inset 0 0 0 1px #ffffff2a,0 4px 14px #0009;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:transform .08s}
 .sbtn:active{transform:scale(.94)}
-#shut{left:14px}#shut::before{content:"";width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-sizing:border-box}
-#shut::after{content:"";position:absolute;width:32px;height:32px;border-radius:50%;background:#fff}
-#shut.busy::after{background:var(--or)}
-#recb{right:14px}#recb::before{content:"";width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-sizing:border-box}
-#recb::after{content:"";position:absolute;width:30px;height:30px;border-radius:50%;background:#ff2d2d;transition:all .15s}
-#recb.on::after{width:20px;height:20px;border-radius:5px}
+.sbtn svg{width:58px;height:58px;overflow:visible;display:block}
+#shut{left:14px}#recb{right:14px}
+.ring{fill:none;stroke:#e2e2e2;stroke-width:1.2}
+.tick{stroke:#e2e2e2;stroke-width:1;opacity:.55}
+.blades{fill:none;stroke:#e2e2e2;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+#shut.busy .ring,#shut.busy .blades{stroke:var(--or)}
+.recdot{fill:var(--rec);transition:all .18s cubic-bezier(.3,.7,.3,1)}
+#recb.on .recdot{x:21px;y:21px;width:16px;height:16px;rx:3px}
+#recb.on .ring{stroke:var(--rec)}
+#recb.on .tick{stroke:var(--rec);opacity:.9}
+#recb.on svg .ticks{animation:spin 6s linear infinite;transform-origin:29px 29px}
+@keyframes spin{to{transform:rotate(360deg)}}
 </style>
 <div class="dev">
-<div class="top"><b>INSTAR <small style="font-weight:400;font-size:12px;color:var(--dim)">0.1.7</small></b><span id="status">pocket ovum</span></div>
+<div class="top"><b>INSTAR <small style="font-weight:400;font-size:12px;color:var(--dim)">0.1.8</small></b><span id="status">pocket ovum</span></div>
 <div class="screen" id="screen">
 <canvas id="cv"></canvas>
-<button class="sbtn" id="shut" aria-label="Take a photo"></button><button class="sbtn" id="recb" aria-label="Record video"></button>
-<div class="empty" id="empty"><div><strong>No source</strong>Press PHOTO for a picture or video, or CAM for live</div></div>
+<button class="sbtn" id="shut" aria-label="Take a photo"><svg viewBox="0 0 58 58"><circle class="ring" cx="29" cy="29" r="24"/><path class="blades" id="iris"/></svg></button><button class="sbtn" id="recb" aria-label="Record video"><svg viewBox="0 0 58 58"><g class="ticks" id="recTicks"></g><circle class="ring" cx="29" cy="29" r="20"/><rect class="recdot" x="17" y="17" width="24" height="24" rx="12"/></svg></button>
+<div class="empty" id="empty"><div><strong>No source</strong>PHOTO for a picture or a video · CAM for live</div></div>
 <div class="lcd"><span id="lcdL">—</span><span class="rec" id="recDot">● REC <i id="recT">0.0</i>s</span><span id="lcdR"></span></div>
 </div>
 
 <style>
-.knobs{touch-action:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;background:var(--body);border-radius:14px;padding:14px 10px 12px}
-.kn{display:flex;flex-direction:column;align-items:center;gap:6px;touch-action:none}
-.dial{width:62px;height:62px;border-radius:50%;background:#2a2a2a;position:relative;box-shadow:inset 0 -3px 0 #0006,0 2px 0 #000}
-.dial::before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--c)}
-.dial i{position:absolute;left:50%;top:6px;width:3px;height:16px;margin-left:-1.5px;background:#111;border-radius:2px;transform-origin:50% 25px;z-index:1}
-.kn small{font-size:12px;color:var(--dim);text-align:center;line-height:1.2;min-height:2.4em}
-.kn small b{display:block;color:var(--ink);font-weight:500}
+.panel{background:linear-gradient(180deg,#1d1d1d 0%,#161616 60%);border:1px solid var(--line);border-radius:14px;padding:12px 10px 12px}
+.knobs{touch-action:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kn{display:flex;flex-direction:column;align-items:center;gap:4px;touch-action:none}
+.kn svg{width:64px;height:64px;display:block;overflow:visible}
+.kn .kb{fill:#1c1c1c;stroke:#2c2c2c;stroke-width:1}
+.kn .kt{fill:none;stroke:#262626;stroke-width:2;stroke-linecap:round}
+.kn .kv{fill:none;stroke:#e2e2e2;stroke-width:2;stroke-linecap:round}
+.kn .kp{stroke:#e2e2e2;stroke-width:1.6;stroke-linecap:round}
+.kn .kc{fill:var(--c)}
+.kn.turn .kb{stroke:#e2e2e2}
+.kn small{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);text-align:center;line-height:1.3}
+.kn small b{display:block;color:var(--ink);font:800 14px/1.2 "Doto",monospace;letter-spacing:.04em;text-transform:none}
 </style>
-<div id="toast" style="display:none;background:var(--key);border-radius:12px;padding:12px 14px;font-size:14px;gap:10px;align-items:center;justify-content:space-between"><span>Live camera is not available. Allow camera access, or film with the phone camera:</span><button id="capBtn" style="background:var(--or);color:#111;border-radius:8px;padding:10px 12px;font-weight:700;flex:none">FILM</button></div>
-<div class="knobs" id="knobs"></div>
+<div id="toast" style="display:none;background:var(--key);box-shadow:inset 0 0 0 1px var(--line);border-radius:12px;padding:12px 14px;font-size:13px;gap:10px;align-items:center;justify-content:space-between"><span>Live camera is not available. Allow camera access, or film with the phone camera:</span><button id="capBtn" style="background:var(--or);color:#111;border-radius:999px;padding:9px 16px;font-weight:500;letter-spacing:.16em;flex:none">FILM</button></div>
+<div class="panel"><div class="ph"><span>Parameters</span><i id="knHead"></i></div><div class="knobs" id="knobs"></div></div>
 
 <style>
-.ctl{display:grid;grid-template-columns:68px minmax(0,1fr);gap:8px;background:var(--body);border-radius:14px;padding:10px}
+.ctl{display:grid;grid-template-columns:70px minmax(0,1fr);gap:8px}
 .srcs{display:flex;flex-direction:column;gap:6px}
 .pads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-content:start}
-.pad{aspect-ratio:1/.7;background:var(--key);border-radius:8px;position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:8px;text-align:left;box-shadow:0 2px 0 #000;transition:transform .05s}
-.pad:active{transform:translateY(1px);box-shadow:0 1px 0 #000}
-.pad em{font-style:normal;font-size:11px;color:var(--dim)}
-.pad b{font-weight:500;font-size:min(13px,3.3vw);letter-spacing:-.02em;white-space:nowrap;overflow:hidden}
-.pad::after{content:"";position:absolute;right:8px;top:8px;width:7px;height:7px;border-radius:50%;background:#3a3a3a}
-.pad.on::after{background:var(--or);box-shadow:0 0 8px var(--or)}
-.pad.sel{outline:2px solid var(--wh);outline-offset:-2px}
-.srcs .pad{aspect-ratio:auto;flex:1;min-height:44px;background:#cfcbc2;color:#111;padding:6px 8px}.srcs .pad em{color:#1118}.pad.act::after{display:none}
+.pad{aspect-ratio:1/.7;background:var(--key);border-radius:10px;position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:8px 9px;text-align:left;
+ box-shadow:inset 0 0 0 1px var(--line),0 2px 0 #000;transition:transform .05s,box-shadow .1s}
+.pad:active{transform:translateY(1px);box-shadow:inset 0 0 0 1px var(--line2),0 1px 0 #000}
+.pad em{font:800 11px/1 "Doto",monospace;font-style:normal;color:var(--dim);letter-spacing:.04em}
+.pad b{font-weight:400;font-size:min(12px,3.1vw);letter-spacing:.16em;white-space:nowrap;overflow:hidden}
+.pad::after{content:"";position:absolute;right:9px;top:9px;width:6px;height:6px;border-radius:50%;background:#2e2e2e}
+.pad.on::after{background:var(--or);box-shadow:0 0 6px var(--or),0 0 14px #ff6a2b66}
+.pad.sel{box-shadow:inset 0 0 0 1px var(--ink),0 2px 0 #000}
+.srcs .pad{aspect-ratio:auto;flex:1;min-height:46px;background:#d9d9d6;color:#111;padding:7px 9px;box-shadow:0 2px 0 #000}
+.srcs .pad em{color:#1119}.pad.act::after{display:none}
 .pad.act.lit{background:var(--or);color:#111}.pad.act.lit em{color:#111a}
+.help{margin:0 4px;color:var(--dim);font-size:12px;font-weight:300;line-height:1.5}
 </style>
-<div class="ctl"><div class="srcs" id="srcs"></div><div class="pads" id="pads"></div></div>
+<div class="panel"><div class="ph"><span>Source · Effects</span><i id="fxCount"></i></div><div class="ctl"><div class="srcs" id="srcs"></div><div class="pads" id="pads"></div></div></div>
 <input type="file" id="file" accept="image/*,video/*" hidden><input type="file" id="cap" accept="video/*,image/*" capture="environment" hidden>
-<p style="margin:0 4px;color:var(--dim);font-size:12px">On the screen: shutter (left) takes a full-resolution photo, the red button (right) records. Light keys: source. Dark keys: effects — tap to edit, tap again for on or off. Knobs: drag up or down.</p>
+<p class="help">On the screen: shutter (left) takes a full-resolution photo, the red button (right) records. Light keys: source. Dark keys: effects — tap to edit, tap again for on or off. Knobs: drag up or down.</p>
 </div>
 
 <script>
@@ -105,7 +129,7 @@ const FX=[
 ];
 // curba lui BEGOTTEN din AMBER (OVUM): inversabil alb-negru ars, calculată acolo, 256 de trepte
 const BEGC=[5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,6,6,6,6,7,7,8,8,9,9,10,11,11,12,13,14,15,16,17,18,19,20,21,22,23,25,26,27,28,29,31,32,33,34,36,37,38,40,41,43,44,45,47,48,50,51,53,54,56,58,59,61,62,64,66,67,69,71,72,74,76,77,79,81,83,84,86,88,90,92,93,95,97,99,101,102,104,106,108,110,111,113,115,117,118,120,122,124,125,127,129,131,132,134,135,137,139,140,142,143,145,146,148,149,151,152,154,155,156,158,159,160,161,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,178,179,180,181,182,182,183,184,184,185,185,186,187,187,188,188,189,189,190,190,191,191,192,192,192,193,193,193,193,194,194,194,194,195,195,195,195,195,196,196,196,196,196,196,197,197,197,197,197,197,197,198,198,198,198,198,198,198,198,198,198,199,199,199,199,199,199,199,199,199,199,199,199,199,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,200,201,201,201,201,201,201,201,201];
-const C=['--bl','--gr','--wh','--or'];
+const C=['--bl','--gr','--wh','--or'];   // culorile encoderelor, ca la OP-1
 const S={on:{cycle:false,dither:true,tone:false,vhs:false,heat:false,glitch:false,grade:true,kal:false,warp:false,ink:false,melt:false,trail:false,beg:false},v:{},sel:'dither'};
 FX.forEach(f=>S.v[f.id]=f.p.map(p=>p[1]));
 
@@ -227,19 +251,42 @@ function draw(){gl.useProgram(pr);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(cp);gl.bindTexture(gl.TEXTURE_2D,ft[cur]);gl.uniform1i(gl.getUniformLocation(cp,'s'),2);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);cur=1-cur}
 requestAnimationFrame(frame);
 
+// ---------- iconițele de pe ecran ----------
+// diafragma: 6 lame — fiecare latură a hexagonului deschiderii, prelungită până la inel (raza 24)
+function irisPath(a){const R=23.4,n=6,V=[...Array(n)].map((_,i)=>{const t=(i*60-90+a*4)*Math.PI/180;return[a*Math.cos(t),a*Math.sin(t)]});let d='';
+ for(let i=0;i<n;i++){const P=V[i],Q=V[(i+1)%n];let dx=Q[0]-P[0],dy=Q[1]-P[1];const L=Math.hypot(dx,dy);dx/=L;dy/=L;
+  const pd=P[0]*dx+P[1]*dy,t=-pd+Math.sqrt(pd*pd-(P[0]*P[0]+P[1]*P[1])+R*R);
+  d+=`M${(29+P[0]).toFixed(2)} ${(29+P[1]).toFixed(2)}L${(29+P[0]+dx*t).toFixed(2)} ${(29+P[1]+dy*t).toFixed(2)}`}
+ return d}
+const IRIS_OPEN=10.5;$('iris').setAttribute('d',irisPath(IRIS_OPEN));
+// la poză: diafragma se strânge și se redeschide
+function irisSnap(){const t0=performance.now(),T=420;(function st(now){const k=Math.min(1,(now-t0)/T),c=k<.4?k/.4:1-(k-.4)/.6,e=c*c*(3-2*c);
+ $('iris').setAttribute('d',irisPath(IRIS_OPEN-(IRIS_OPEN-2.2)*e));if(k<1)requestAnimationFrame(st)})(t0)}
+// înregistrarea: 24 de gradații în jurul butonului, ca pe un aparat Teenage Engineering
+$('recTicks').innerHTML=[...Array(24)].map((_,i)=>{const t=i*15*Math.PI/180,r1=i%6?24.2:23,r2=26.6;
+ return`<line class="tick" x1="${(29+r1*Math.cos(t)).toFixed(2)}" y1="${(29+r1*Math.sin(t)).toFixed(2)}" x2="${(29+r2*Math.cos(t)).toFixed(2)}" y2="${(29+r2*Math.sin(t)).toFixed(2)}"/>`}).join('');
+
 // ---------- butoanele rotative ----------
-function drawKnobs(){const f=FX.find(x=>x.id===S.sel);$('knobs').innerHTML=f.p.map((p,i)=>`<div class="kn" data-i="${i}"><div class="dial" style="--c:var(${C[i]})"><i style="transform:rotate(${-135+S.v[f.id][i]*270}deg)"></i></div><small>${p[0]}<b>${val(f,i)}</b></small></div>`).join('');lcd()}
+// rotativ ca în OVUM: corp mat, pistă de 270°, arcul valorii, acul; punctul colorat spune al câtelea encoder e
+const KA=(v)=>(135+v*270)*Math.PI/180,KP=(r,a)=>[32+r*Math.cos(a),32+r*Math.sin(a)];
+function kArc(v){if(v<.004)return'M0 0';const[a,b]=KP(28,KA(0)),[c,d]=KP(28,KA(v));return`M${a.toFixed(2)} ${b.toFixed(2)}A28 28 0 ${v>2/3?1:0} 1 ${c.toFixed(2)} ${d.toFixed(2)}`}
+function kSvg(v,c){const[a,b]=KP(28,KA(0)),[e,g]=KP(28,KA(1)),[x,y]=KP(19,KA(v)),[x0,y0]=KP(8,KA(v));
+ return`<svg viewBox="0 0 64 64"><path class="kt" d="M${a.toFixed(2)} ${b.toFixed(2)}A28 28 0 1 1 ${e.toFixed(2)} ${g.toFixed(2)}"/><path class="kv" d="${kArc(v)}"/><circle class="kb" cx="32" cy="32" r="22"/><line class="kp" x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}"/><circle class="kc" cx="32" cy="60" r="2.2" style="--c:var(${c})"/></svg>`}
+function kSet(el,v){const[x,y]=KP(19,KA(v)),[x0,y0]=KP(8,KA(v)),l=el.querySelector('.kp');l.setAttribute('x1',x0);l.setAttribute('y1',y0);l.setAttribute('x2',x);l.setAttribute('y2',y);el.querySelector('.kv').setAttribute('d',kArc(v))}
+function drawKnobs(){const f=FX.find(x=>x.id===S.sel);$('knobs').innerHTML=f.p.map((p,i)=>`<div class="kn" data-i="${i}">${kSvg(S.v[f.id][i],C[i])}<small>${p[0]}<b>${val(f,i)}</b></small></div>`).join('');
+ $('knHead').textContent=f.n;lcd()}
 function val(f,i){const v=S.v[f.id][i];return f.p[i][0]==='palette'?PN[Math.floor(v*5.99)]:Math.round(v*100)}
 let drag=null;
-$('knobs').addEventListener('pointerdown',e=>{const k=e.target.closest('.kn');if(!k)return;e.preventDefault();try{k.setPointerCapture(e.pointerId)}catch(_){}drag={i:+k.dataset.i,y:e.clientY,x:e.clientX,v:S.v[S.sel][+k.dataset.i],el:k}});
+$('knobs').addEventListener('pointerdown',e=>{const k=e.target.closest('.kn');if(!k)return;e.preventDefault();try{k.setPointerCapture(e.pointerId)}catch(_){}k.classList.add('turn');drag={i:+k.dataset.i,y:e.clientY,x:e.clientX,v:S.v[S.sel][+k.dataset.i],el:k}});
 addEventListener('pointermove',e=>{if(!drag)return;e.preventDefault();const nv=Math.min(1,Math.max(0,drag.v+(drag.y-e.clientY+(e.clientX-drag.x))/220));S.v[S.sel][drag.i]=nv;
- const f=FX.find(x=>x.id===S.sel);drag.el.querySelector('i').style.transform=`rotate(${-135+nv*270}deg)`;drag.el.querySelector('b').textContent=val(f,drag.i);save();if(!src)return});
-addEventListener('pointerup',()=>drag=null);addEventListener('pointercancel',()=>drag=null);
+ const f=FX.find(x=>x.id===S.sel);kSet(drag.el,nv);drag.el.querySelector('b').textContent=val(f,drag.i);save();if(!src)return});
+const kEnd=()=>{if(drag)drag.el.classList.remove('turn');drag=null};addEventListener('pointerup',kEnd);addEventListener('pointercancel',kEnd);
 
 // ---------- tastele ----------
 const ACT=[['PHOTO','src'],['CAM','cam'],['FLIP','flip']];
 function drawPads(){$('pads').innerHTML=FX.map((f,i)=>`<button class="pad ${S.on[f.id]?'on':''} ${S.sel===f.id?'sel':''}" data-f="${f.id}"><em>${i+1}</em><b>${f.n}</b></button>`).join('');
  $('srcs').innerHTML=ACT.map(([n,a],i)=>`<button class="pad act" data-a="${a}"><em>${'ABC'[i]}</em><b>${n}</b></button>`).join('');
+ $('fxCount').textContent=FX.filter(f=>S.on[f.id]).length+' ON';
  $('recb').classList.toggle('on',!!rec)}
 const padClick=e=>{const b=e.target.closest('.pad');if(!b)return;
  if(b.dataset.f){const id=b.dataset.f;if(S.sel===id)S.on[id]=!S.on[id];else S.sel=id;drawPads();drawKnobs();save();return}
@@ -264,7 +311,7 @@ async function grab(){
  return await createImageBitmap(vid)}
 async function still(){if(!src)return status('load a source first');if(hold)return;
  if(rec){cv.toBlob(b=>give(b,`instar-${stamp()}.jpg`),'image/jpeg',.95);return}   // în timpul înregistrării: cadrul de pe ecran
- $('shut').classList.add('busy');status('taking the photo…');
+ $('shut').classList.add('busy');irisSnap();status('taking the photo…');
  try{hold=true;const big=await grab();const w=big.naturalWidth||big.videoWidth||big.width,h=big.naturalHeight||big.videoHeight||big.height;
   const ow=cv.width,oh=cv.height;
   const s=Math.min(1,MAXT/Math.max(w,h));cv.width=Math.round(w*s);cv.height=Math.round(h*s);gl.viewport(0,0,cv.width,cv.height);mkFB();
