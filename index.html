@@ -44,7 +44,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 #recb.on::after{width:20px;height:20px;border-radius:5px}
 </style>
 <div class="dev">
-<div class="top"><b>INSTAR</b><span id="status">pocket ovum · 0.1.6</span></div>
+<div class="top"><b>INSTAR <small style="font-weight:400;font-size:12px;color:var(--dim)">0.1.7</small></b><span id="status">pocket ovum</span></div>
 <div class="screen" id="screen">
 <canvas id="cv"></canvas>
 <button class="sbtn" id="shut" aria-label="Take a photo"></button><button class="sbtn" id="recb" aria-label="Record video"></button>
@@ -197,7 +197,7 @@ const onFile=e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObje
  else{const im=new Image();im.onload=()=>setImage(im);im.src=url}e.target.value='';$('toast').style.display='none'};
 $('file').addEventListener('change',onFile);$('cap').addEventListener('change',onFile);$('capBtn').addEventListener('click',()=>$('cap').click());
 let mic=null;
-async function startCam(){try{if(!navigator.mediaDevices?.getUserMedia)throw 0;stopVideo();const vc={facingMode:camFace,width:{ideal:1280},height:{ideal:720}};
+async function startCam(){try{if(!navigator.mediaDevices?.getUserMedia)throw 0;stopVideo();const vc={facingMode:camFace,width:{ideal:1920},height:{ideal:1080}};
  stream=await navigator.mediaDevices.getUserMedia({video:vc,audio:false});
  // microfonul e separat și rămâne pornit la FLIP, ca înregistrarea să nu-și piardă sunetul
  if(!mic){try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false}})}catch(e){mic=null}}
@@ -258,17 +258,8 @@ function stamp(){const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.g
 // poza: la rezoluția plină a senzorului (camera live) sau a fișierului (poză / video), plafonată de GPU
 const MAXT=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),6144);
 async function grab(){
- if(stream&&vid&&vid.srcObject){const tr=stream.getVideoTracks()[0];
-  // poza = un cadru din fluxul camerei, urcat pe moment la rezoluția cea mai mare: același câmp ca previzualizarea
-  // (takePhoto dă pe unele telefoane o poză tăiată la raportul ecranului)
-  const w0=vid.videoWidth,h0=vid.videoHeight;
-  try{await tr.applyConstraints({width:{ideal:3840},height:{ideal:2160}});
-   for(let i=0;i<30&&vid.videoWidth*vid.videoHeight<=w0*h0;i++)await new Promise(r=>setTimeout(r,60));
-   await new Promise(r=>setTimeout(r,250));                 // expunerea se așază după schimbare
-  }catch(e){}
-  const bm=await createImageBitmap(vid);
-  tr.applyConstraints({width:{ideal:1280},height:{ideal:720}}).catch(()=>{});
-  return bm}
+ // camera live: cadrul din flux, exact ce se vede (fluxul pornește la 1080p; modurile mai mari taie câmpul pe unele telefoane)
+ if(stream&&vid&&vid.srcObject)return await createImageBitmap(vid);
  if(kind==='img')return src;
  return await createImageBitmap(vid)}
 async function still(){if(!src)return status('load a source first');if(hold)return;
