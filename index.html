@@ -44,7 +44,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 #recb.on::after{width:20px;height:20px;border-radius:5px}
 </style>
 <div class="dev">
-<div class="top"><b>INSTAR</b><span id="status">pocket ovum · 0.1.5</span></div>
+<div class="top"><b>INSTAR</b><span id="status">pocket ovum · 0.1.6</span></div>
 <div class="screen" id="screen">
 <canvas id="cv"></canvas>
 <button class="sbtn" id="shut" aria-label="Take a photo"></button><button class="sbtn" id="recb" aria-label="Record video"></button>
@@ -259,26 +259,23 @@ function stamp(){const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.g
 const MAXT=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),6144);
 async function grab(){
  if(stream&&vid&&vid.srcObject){const tr=stream.getVideoTracks()[0];
-  if(window.ImageCapture){try{const ic=new ImageCapture(tr);
-    // fără mărimi impuse: lățimea și înălțimea maximă cerute separat dau o poză întinsă (deformată)
-    const b=await ic.takePhoto();let bm=await createImageBitmap(b);
-    const vp=vid.videoHeight>vid.videoWidth,bp=bm.height>bm.width;
-    if(vp!==bp){const c=document.createElement('canvas');c.width=bm.height;c.height=bm.width;const x=c.getContext('2d');   // întoarsă ca previzualizarea
-     x.translate(c.width/2,c.height/2);x.rotate(Math.PI/2);x.drawImage(bm,-bm.width/2,-bm.height/2);bm.close();bm=await createImageBitmap(c)}
-    // unele telefoane dau poza cu raportul greșit (întinsă). Dacă nu e nici raportul previzualizării, nici 4:3,
-    // o readucem la raportul previzualizării (câmpul e același), păstrând latura mare
-    const ra=bm.width/bm.height,rv=vid.videoWidth/vid.videoHeight,near=(a,b)=>Math.abs(a/b-1)<.03;
-    if(!near(ra,rv)&&!near(ra,3/4)&&!near(ra,4/3)){let w=bm.width,h=bm.height;if(rv>ra)w=Math.round(h*rv);else h=Math.round(w/rv);   // crește latura scurtă, nu se pierde rezoluție
-     const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bm,0,0,w,h);bm.close();bm=await createImageBitmap(c)}
-    return bm}catch(e){}}
-  return await createImageBitmap(vid)}
+  // poza = un cadru din fluxul camerei, urcat pe moment la rezoluția cea mai mare: același câmp ca previzualizarea
+  // (takePhoto dă pe unele telefoane o poză tăiată la raportul ecranului)
+  const w0=vid.videoWidth,h0=vid.videoHeight;
+  try{await tr.applyConstraints({width:{ideal:3840},height:{ideal:2160}});
+   for(let i=0;i<30&&vid.videoWidth*vid.videoHeight<=w0*h0;i++)await new Promise(r=>setTimeout(r,60));
+   await new Promise(r=>setTimeout(r,250));                 // expunerea se așază după schimbare
+  }catch(e){}
+  const bm=await createImageBitmap(vid);
+  tr.applyConstraints({width:{ideal:1280},height:{ideal:720}}).catch(()=>{});
+  return bm}
  if(kind==='img')return src;
  return await createImageBitmap(vid)}
 async function still(){if(!src)return status('load a source first');if(hold)return;
  if(rec){cv.toBlob(b=>give(b,`instar-${stamp()}.jpg`),'image/jpeg',.95);return}   // în timpul înregistrării: cadrul de pe ecran
  $('shut').classList.add('busy');status('taking the photo…');
- try{const big=await grab();const w=big.naturalWidth||big.videoWidth||big.width,h=big.naturalHeight||big.videoHeight||big.height;
-  const ow=cv.width,oh=cv.height;hold=true;
+ try{hold=true;const big=await grab();const w=big.naturalWidth||big.videoWidth||big.width,h=big.naturalHeight||big.videoHeight||big.height;
+  const ow=cv.width,oh=cv.height;
   const s=Math.min(1,MAXT/Math.max(w,h));cv.width=Math.round(w*s);cv.height=Math.round(h*s);gl.viewport(0,0,cv.width,cv.height);mkFB();
   gl.activeTexture(gl.TEXTURE0);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,big);draw();
   const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.95));
