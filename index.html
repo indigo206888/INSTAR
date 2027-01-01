@@ -70,6 +70,19 @@ button:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
 .tmenu div{display:flex;gap:6px}
 .tmenu button{min-width:48px;height:38px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line2);font:800 13px/1 "Doto",monospace;letter-spacing:.04em}
 .tmenu button.sel{background:var(--or);color:#111;box-shadow:none}
+/* blitz: colțul de sus al ecranului; lanterna camerei din spate sau ecranul alb pentru camera din față */
+.fbtn{position:absolute;top:12px;left:12px;z-index:2;height:36px;padding:0 12px 0 8px;border-radius:999px;display:flex;align-items:center;gap:6px;
+ background:#0e0e0e99;box-shadow:inset 0 0 0 1px #ffffff2a;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.fbtn svg{width:20px;height:20px;display:block}
+.fbtn path{fill:none;stroke:#e2e2e2;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round}
+.fbtn line{stroke:#e2e2e2;stroke-width:1.3;stroke-linecap:round}
+.fbtn span{font:800 11px/1 "Doto",monospace;letter-spacing:.06em;color:#e2e2e2}
+.fbtn.on path{fill:var(--or);stroke:var(--or)}.fbtn.on span{color:var(--or)}
+.fbtn.light{box-shadow:inset 0 0 0 1px var(--or),0 0 14px #ff6a2b55}.fbtn.light path{fill:#fff;stroke:#fff}.fbtn.light span{color:#fff}
+.fbtn:not(.on):not(.light) .slash{display:block}.fbtn .slash{display:none}
+.fbtn.off{opacity:.45}
+#sflash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:50;transition:opacity .25s}
+#sflash.on{opacity:1;transition:none}
 .recdot{fill:var(--rec);transition:all .18s cubic-bezier(.3,.7,.3,1)}
 #recb.on .recdot{x:21px;y:21px;width:16px;height:16px;rx:3px}
 #recb.on .ring{stroke:var(--rec)}
@@ -78,10 +91,10 @@ button:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
 @keyframes spin{to{transform:rotate(360deg)}}
 </style>
 <div class="dev">
-<div class="top"><b>INSTAR <small style="font-weight:400;font-size:12px;color:var(--dim)">0.1.10</small></b><span id="status">pocket ovum</span></div>
+<div class="top"><b>INSTAR <small style="font-weight:400;font-size:12px;color:var(--dim)">0.1.11</small></b><span id="status">pocket ovum</span></div>
 <div class="screen" id="screen">
 <canvas id="cv"></canvas>
-<button class="sbtn" id="shut" aria-label="Take a photo (hold for the timer)"><svg viewBox="0 0 58 58"><circle class="ring" cx="29" cy="29" r="24"/><circle class="tring" id="tring" cx="29" cy="29" r="24"/><path class="blades" id="iris"/></svg><span class="tbadge" id="tbadge"></span></button><div class="cnum" id="cnum"></div><div class="tmenu" id="tmenu"><div class="ph"><span>Timer?</span></div><div id="topts"></div></div><button class="sbtn" id="recb" aria-label="Record video"><svg viewBox="0 0 58 58"><g class="ticks" id="recTicks"></g><circle class="ring" cx="29" cy="29" r="20"/><rect class="recdot" x="17" y="17" width="24" height="24" rx="12"/></svg></button>
+<button class="sbtn" id="shut" aria-label="Take a photo (hold for the timer)"><svg viewBox="0 0 58 58"><circle class="ring" cx="29" cy="29" r="24"/><circle class="tring" id="tring" cx="29" cy="29" r="24"/><path class="blades" id="iris"/></svg><span class="tbadge" id="tbadge"></span></button><button class="fbtn" id="flash" aria-label="Flash"><svg viewBox="0 0 20 20"><path d="M11.5 1.8 4.8 11h4.4l-1 7.2 6.9-9.6H10.6z"/><line class="slash" x1="3" y1="3" x2="17" y2="17"/></svg><span id="flashL">OFF</span></button><div class="cnum" id="cnum"></div><div class="tmenu" id="tmenu"><div class="ph"><span>Timer?</span></div><div id="topts"></div></div><button class="sbtn" id="recb" aria-label="Record video"><svg viewBox="0 0 58 58"><g class="ticks" id="recTicks"></g><circle class="ring" cx="29" cy="29" r="20"/><rect class="recdot" x="17" y="17" width="24" height="24" rx="12"/></svg></button>
 <div class="empty" id="empty"><div><strong>No source</strong>PHOTO for a picture or a video · CAM for live</div></div>
 <div class="lcd"><span id="lcdL">—</span><span class="rec" id="recDot">● REC <i id="recT">0.0</i>s</span><span id="lcdR"></span></div>
 </div>
@@ -100,7 +113,7 @@ button:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
 .kn small{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);text-align:center;line-height:1.3}
 .kn small b{display:block;color:var(--ink);font:800 14px/1.2 "Doto",monospace;letter-spacing:.04em;text-transform:none}
 </style>
-<div id="toast" style="display:none;background:var(--key);box-shadow:inset 0 0 0 1px var(--line);border-radius:12px;padding:12px 14px;font-size:13px;gap:10px;align-items:center;justify-content:space-between"><span>Live camera is not available. Allow camera access, or film with the phone camera:</span><button id="capBtn" style="background:var(--or);color:#111;border-radius:999px;padding:9px 16px;font-weight:500;letter-spacing:.16em;flex:none">FILM</button></div>
+<div id="sflash"></div><div id="toast" style="display:none;background:var(--key);box-shadow:inset 0 0 0 1px var(--line);border-radius:12px;padding:12px 14px;font-size:13px;gap:10px;align-items:center;justify-content:space-between"><span>Live camera is not available. Allow camera access, or film with the phone camera:</span><button id="capBtn" style="background:var(--or);color:#111;border-radius:999px;padding:9px 16px;font-weight:500;letter-spacing:.16em;flex:none">FILM</button></div>
 <div class="panel"><div class="ph"><span>Parameters</span><i id="knHead"></i></div><div class="knobs" id="knobs"></div></div>
 
 <style>
@@ -122,7 +135,7 @@ button:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
 </style>
 <div class="panel"><div class="ph"><span>Source · Effects</span><i id="fxCount"></i></div><div class="ctl"><div class="srcs" id="srcs"></div><div class="pads" id="pads"></div></div></div>
 <input type="file" id="file" accept="image/*,video/*" hidden><input type="file" id="cap" accept="video/*,image/*" capture="environment" hidden>
-<p class="help">On the screen: shutter (left) takes a full-resolution photo (hold it for a timer), the red button (right) records. Light keys: source. Dark keys: effects — tap to edit, tap again for on or off. Knobs: drag up or down.</p>
+<p class="help">On the screen: shutter (left) takes a full-resolution photo (hold it for a timer), the flash is top left, the red button (right) records. Light keys: source. Dark keys: effects — tap to edit, tap again for on or off. Knobs: drag up or down.</p>
 </div>
 
 <script>
@@ -244,9 +257,9 @@ async function startCam(){try{if(!navigator.mediaDevices?.getUserMedia)throw 0;s
  // microfonul e separat și rămâne pornit la FLIP, ca înregistrarea să nu-și piardă sunetul
  if(!mic){try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false}})}catch(e){mic=null}}
  const v=document.createElement('video');v.srcObject=stream;v.playsInline=true;v.muted=true;await v.play();vid=v;
- if(rec){src=v;kind='vid'}else setVideo(v);status(mic?'live camera + mic':'live camera')}
+ if(rec){src=v;kind='vid'}else setVideo(v);status(mic?'live camera + mic':'live camera');applyFlash()}
  catch(e){status('live camera unavailable');$('toast').style.display='flex';}}
-function stopVideo(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+function stopVideo(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}if(typeof showFlash==='function')showFlash()}
 function stopCam(){stopVideo();if(mic&&!rec){mic.getTracks().forEach(t=>t.stop());mic=null}}
 let camFace='environment';
 
@@ -330,7 +343,7 @@ async function grab(){
 async function still(){if(!src)return status('load a source first');if(hold)return;
  if(rec){cv.toBlob(b=>give(b,`instar-${stamp()}.jpg`),'image/jpeg',.95);return}   // în timpul înregistrării: cadrul de pe ecran
  $('shut').classList.add('busy');irisSnap();status('taking the photo…');
- try{hold=true;const big=await grab();const w=big.naturalWidth||big.videoWidth||big.width,h=big.naturalHeight||big.videoHeight||big.height;
+ try{hold=true;const big=await flashGrab();const w=big.naturalWidth||big.videoWidth||big.width,h=big.naturalHeight||big.videoHeight||big.height;
   const ow=cv.width,oh=cv.height;
   const s=Math.min(1,MAXT/Math.max(w,h));cv.width=Math.round(w*s);cv.height=Math.round(h*s);gl.viewport(0,0,cv.width,cv.height);mkFB();
   gl.activeTexture(gl.TEXTURE0);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,big);draw();
@@ -341,6 +354,32 @@ async function still(){if(!src)return status('load a source first');if(hold)retu
   if(blob)await give(blob,`instar-${stamp()}.jpg`);status('photo '+done)}
  catch(e){hold=false;status('photo failed: '+(e&&e.message||e))}
  finally{$('shut').classList.remove('busy')}}
+// ---------- blitz: OFF → ON (la poză) → LIGHT (lanterna aprinsă, și la video) ----------
+const FMODES=['off','on','light'];let FLASH='off';
+try{FLASH=localStorage.getItem('instar-flash')||'off';if(!FMODES.includes(FLASH))FLASH='off'}catch(e){}
+function camTrack(){return stream&&stream.getVideoTracks()[0]||null}
+function hasTorch(){const t=camTrack();try{return !!(t&&t.getCapabilities&&t.getCapabilities().torch)}catch(e){return false}}
+async function setTorch(on){const t=camTrack();if(!t||!hasTorch())return false;try{await t.applyConstraints({advanced:[{torch:!!on}]});return true}catch(e){return false}}
+function showFlash(){const b=$('flash');b.classList.toggle('on',FLASH==='on');b.classList.toggle('light',FLASH==='light');
+ b.classList.toggle('off',!stream);$('flashL').textContent=FLASH.toUpperCase()}
+async function applyFlash(){showFlash();if(!stream)return;
+ if(FLASH==='light'&&!await setTorch(true))status('no torch on this camera — ON still lights the screen for a photo');
+ else if(FLASH!=='light')await setTorch(false)}
+$('flash').addEventListener('click',async()=>{FLASH=FMODES[(FMODES.indexOf(FLASH)+1)%FMODES.length];
+ try{localStorage.setItem('instar-flash',FLASH)}catch(e){}
+ await applyFlash();
+ if(!stream)status('flash: '+FLASH+' — it works with the live camera (CAM)');
+ else status('flash '+FLASH+(FLASH!=='off'?(hasTorch()?'':' · screen flash (this camera has no torch)'):''))});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// cadrul pozei, cu blitz-ul cerut: lanterna (aparatul își reface expunerea ~0,6 s) sau ecranul alb pentru camera din față
+async function flashGrab(){
+ if(!(stream&&vid&&vid.srcObject)||FLASH==='off')return await grab();
+ if(FLASH==='light')return await grab();                            // lanterna arde deja
+ if(await setTorch(true)){try{await sleep(650);return await grab()}finally{await setTorch(false)}}
+ const f=$('sflash');f.classList.add('on');
+ try{await sleep(450);return await grab()}finally{f.classList.remove('on')}}
+showFlash();
+
 // ---------- timer-ul pozei: apăsare scurtă = poza (cu timer-ul ales), apăsare lungă = întrebarea „Timer?” ----------
 const TOPTS=[0,3,5,10];let TIMER=0,countT=null;
 try{TIMER=+localStorage.getItem('instar-timer')||0;if(!TOPTS.includes(TIMER))TIMER=0}catch(e){}
